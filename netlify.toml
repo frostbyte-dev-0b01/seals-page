@@ -15,12 +15,12 @@
 # Redirect root to the current versioned HTML
 [[redirects]]
   from = "/"
-  to = "/index-1.3.4-11638bd5.html"
+  to = "/index-1.3.5-6e22b35d.html"
   status = 200
 
 [[redirects]]
   from = "/index.html"
-  to = "/index-1.3.4-11638bd5.html"
+  to = "/index-1.3.5-6e22b35d.html"
   status = 301
 
 [[headers]]

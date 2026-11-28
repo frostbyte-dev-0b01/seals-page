@@ -4,20 +4,20 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1793061517|4927251';
+const CACHE_VERSION = '1795884874|8719116';
 /** @type {string} */
 const CACHE_PREFIX = 'Runes-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 /** @type {string} */
-const OFFLINE_URL = 'index-1.3.4-11638bd5.offline.html';
+const OFFLINE_URL = 'index-1.3.5-6e22b35d.offline.html';
 /** @type {boolean} */
 const ENSURE_CROSSORIGIN_ISOLATION_HEADERS = false;
 // Files that will be cached on load.
 /** @type {string[]} */
-const CACHED_FILES = ["index-1.3.4-11638bd5.html","index-1.3.4-11638bd5.js","index-1.3.4-11638bd5.offline.html","index-1.3.4-11638bd5.icon.png","index-1.3.4-11638bd5.apple-touch-icon.png","index-1.3.4-11638bd5.audio.worklet.js","index-1.3.4-11638bd5.audio.position.worklet.js"];
+const CACHED_FILES = ["index-1.3.5-6e22b35d.html","index-1.3.5-6e22b35d.js","index-1.3.5-6e22b35d.offline.html","index-1.3.5-6e22b35d.icon.png","index-1.3.5-6e22b35d.apple-touch-icon.png","index-1.3.5-6e22b35d.audio.worklet.js","index-1.3.5-6e22b35d.audio.position.worklet.js"];
 // Files that we might not want the user to preload, and will only be cached on first load.
 /** @type {string[]} */
-const CACHEABLE_FILES = ["index-1.3.4-11638bd5.wasm","index-1.3.4-11638bd5.pck"];
+const CACHEABLE_FILES = ["index-1.3.5-6e22b35d.wasm","index-1.3.5-6e22b35d.pck"];
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
