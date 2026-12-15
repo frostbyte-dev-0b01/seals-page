@@ -312,7 +312,11 @@ async function getReferralSummary({
 			ON f.ref_source = h.ref_source
 		   AND COALESCE(f.ref_campaign, '') = COALESCE(h.ref_campaign, '')
 		   AND (f.ref_campaign IS NULL) = (h.ref_campaign IS NULL)
-		ORDER BY visitors DESC, hits DESC, ref_source ASC
+		-- ref_campaign completes the sort key. (ref_source, ref_campaign) is unique
+		-- per output row, so without it two campaigns under one source tie on every
+		-- key and LIMIT drops a plan-dependent one of them with no indication that
+		-- anything was dropped. NULL campaigns sort last (the ASC default).
+		ORDER BY visitors DESC, hits DESC, ref_source ASC, ref_campaign ASC
 		LIMIT $4::integer;
 	`;
 
