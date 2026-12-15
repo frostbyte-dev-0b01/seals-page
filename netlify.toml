@@ -24,12 +24,12 @@
 # Redirect root to the current versioned HTML
 [[redirects]]
   from = "/"
-  to = "/index-1.3.5-d0b102a.html"
+  to = "/index-1.4.0-312930b.html"
   status = 200
 
 [[redirects]]
   from = "/index.html"
-  to = "/index-1.3.5-d0b102a.html"
+  to = "/index-1.4.0-312930b.html"
   status = 301
 
 # The privacy policy (game/Assets/privacy.html, copied by export_web.sh). Its
