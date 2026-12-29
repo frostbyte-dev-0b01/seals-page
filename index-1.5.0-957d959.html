@@ -114,13 +114,54 @@ body {
 	display: none;
 }
 
+#status-rune {
+	position: relative;
+	display: flex;
+	margin-top: var(--runes-nudge-y);
+	opacity: 0;
+	animation: splash-cascade-fade-in 1.0s ease 0.05s forwards;
+}
+
 #status-runes {
 	width: var(--runes-width);
 	max-height: var(--runes-max-height);
 	height: auto;
-	margin-top: var(--runes-nudge-y);
+}
+
+/* The rune is the loading indicator: a pale copy underneath, and one layer per
+   stroke that turns up as loading advances (see the script beside the SVG).
+   Only opacity is animated, and each stroke is its own element, because the
+   engine blocks the page for seconds while it starts: opacity animations keep
+   running then, anything driven by script does not. */
+#status-rune.is-loading #status-runes path {
+	fill: #e9e5ec !important;
+}
+
+.rune-stroke {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
 	opacity: 0;
-	animation: splash-cascade-fade-in 1.0s ease 0.05s forwards;
+	will-change: opacity;
+}
+
+.rune-stroke.is-next {
+	animation: rune-stroke-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.rune-stroke.is-lit {
+	animation: rune-stroke-lit 0.6s ease var(--lit-delay, 0s) both;
+}
+
+@keyframes rune-stroke-pulse {
+	from { opacity: 0; }
+	to { opacity: 0.4; }
+}
+
+@keyframes rune-stroke-lit {
+	from { opacity: 0; }
+	to { opacity: 1; }
 }
 
 @keyframes splash-cascade-fade-in {
@@ -152,80 +193,63 @@ body {
 	place-items: center;
 	min-height: var(--status-action-height);
 	width: 100%;
+	margin-bottom: 0.4rem;
 }
 
 #status-action > * {
 	grid-area: 1 / 1;
 }
 
+/* Read out by screen readers only; the rune shows the same thing. */
 #status-progress {
-	position: relative;
-	width: 56px;
-	height: 56px;
-	z-index: 2;
-	transition: opacity 0.5s ease;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 
-#status-progress-text {
-	position: relative;
-	margin: 0 auto;
+/* Tips share the Play button's slot, so nothing moves when Play appears. */
+#loading-tips {
+	display: grid;
+	place-items: center;
 	color: #5b3943;
 	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	font-size: 0.75rem;
-	font-weight: 500;
-	letter-spacing: 0.01em;
+	font-size: 0.95rem;
+	line-height: 1.35;
 	text-align: center;
-	z-index: 2;
-	transition: opacity 0.5s ease;
+	transition: opacity 0.3s ease;
 }
 
-.status-progress-ring {
-	width: 100%;
-	height: 100%;
-	transform: rotate(-90deg);
-	transform-origin: 50% 50%;
-	will-change: transform;
-}
-
-.status-progress-ring-track {
-	fill: none;
-	stroke: rgba(183, 139, 222, 0.18);
-	stroke-width: 4;
-}
-
-.status-progress-ring-fill {
-	fill: none;
-	stroke: #f5a85b;
-	stroke-width: 4;
-	stroke-linecap: round;
-	stroke-dasharray: 100;
-	stroke-dashoffset: 100;
-	transition: stroke-dashoffset 0.2s linear;
-}
-
-#status-progress.indeterminate {
-	animation: ring-pulse 1.20s ease-in-out infinite;
+#loading-tips p {
+	grid-area: 1 / 1;
+	max-width: 17rem;
+	margin: 0;
+	text-wrap: balance;
+	opacity: 0;
+	animation: loading-tip 13.5s linear infinite;
 	will-change: opacity;
 }
 
-#status-progress.indeterminate .status-progress-ring {
-	animation: ring-rotate 0.95s linear infinite;
+#loading-tips p:nth-child(2) { animation-delay: 4.5s; }
+#loading-tips p:nth-child(3) { animation-delay: 9s; }
+
+#status.is-ready #loading-tips {
+	opacity: 0;
+	pointer-events: none;
 }
 
-#status-progress.indeterminate .status-progress-ring-fill {
-	stroke-dasharray: 28 72;
-	stroke-dashoffset: 0;
-	transition: none;
+@keyframes loading-tip {
+	0% { opacity: 0; }
+	3%, 30% { opacity: 1; }
+	33.3%, 100% { opacity: 0; }
 }
 
-@keyframes ring-pulse {
-	0%, 100% { opacity: 1; }
-	50% { opacity: 0.4; }
-}
-
-@keyframes ring-rotate {
-	from { transform: rotate(-90deg); }
-	to { transform: rotate(270deg); }
+@media (prefers-reduced-motion: reduce) {
+	.rune-stroke.is-next { animation: none; }
+	.rune-stroke.is-lit { animation-duration: 1ms; }
+	#loading-tips p { animation: none; }
+	#loading-tips p:first-child { opacity: 1; }
 }
 
 #status-notice {
@@ -426,11 +450,13 @@ body {
 }
 
 #first-play-modal[hidden],
+#stats-modal[hidden],
 #privacy-modal[hidden] {
 	display: none;
 }
 
 #first-play-modal,
+#stats-modal,
 #privacy-modal {
 	position: fixed;
 	inset: 0;
@@ -448,18 +474,21 @@ body {
 }
 
 #first-play-modal.is-open,
+#stats-modal.is-open,
 #privacy-modal.is-open {
 	opacity: 1;
 	pointer-events: auto;
 }
 
 #first-play-modal.is-closing,
+#stats-modal.is-closing,
 #privacy-modal.is-closing {
 	opacity: 0;
 	pointer-events: none;
 }
 
 #first-play-card,
+#stats-card,
 #privacy-card {
 	width: min(88vw, 460px);
 	padding: 1.65rem 1.5rem 1.4rem;
@@ -494,12 +523,14 @@ body {
 }
 
 #first-play-modal.is-open #first-play-card,
+#stats-modal.is-open #stats-card,
 #privacy-modal.is-open #privacy-card {
 	opacity: 1;
 	transform: scale(1) translateY(0);
 }
 
 #first-play-modal.is-closing #first-play-card,
+#stats-modal.is-closing #stats-card,
 #privacy-modal.is-closing #privacy-card {
 	opacity: 0;
 	transform: scale(0.94) translateY(4px);
@@ -509,6 +540,7 @@ body {
 }
 
 #first-play-card h2,
+#stats-card h2,
 #privacy-card h2 {
 	margin: 0 0 0.45rem;
 	font-size: clamp(1.6rem, 4vw, 2.15rem);
@@ -517,6 +549,7 @@ body {
 }
 
 #first-play-card p,
+#stats-card p,
 #privacy-card p {
 	margin: 0 0 1.15rem;
 	font-size: clamp(1rem, 2.9vw, 1.18rem);
@@ -546,6 +579,8 @@ body {
 	font-weight: 700;
 }
 
+#stats-retry,
+#stats-close,
 #privacy-close {
 	display: block;
 	width: 100%;
@@ -564,15 +599,21 @@ body {
 	transition: transform 0.18s ease, background 0.18s ease;
 }
 
+#stats-retry:hover,
+#stats-close:hover,
 #privacy-close:hover {
 	background: rgba(255, 255, 255, 0.9);
 	transform: translateY(-1px);
 }
 
+#stats-retry:active,
+#stats-close:active,
 #privacy-close:active {
 	transform: translateY(1px);
 }
 
+#stats-retry:focus-visible,
+#stats-close:focus-visible,
 #privacy-close:focus-visible {
 	outline: 3px solid rgba(245, 168, 91, 0.45);
 	outline-offset: 3px;
@@ -632,6 +673,182 @@ body {
 .first-play-choice:focus-visible {
 	outline: 3px solid rgba(245, 168, 91, 0.45);
 	outline-offset: 3px;
+}
+
+/* Stats and Archive, under Play. Quieter than Play on purpose, and on screen
+   from the first paint so there is something to open while the game loads. */
+#home-actions {
+	display: flex;
+	justify-content: center;
+	gap: 0.65rem;
+}
+
+.home-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	min-width: 124px;
+	min-height: 44px;
+	padding: 0.5rem 1rem;
+	box-sizing: border-box;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #5b3943;
+	background: rgba(255, 255, 255, 0.82);
+	border: 1px solid rgba(115, 89, 64, 0.22);
+	border-radius: 999px;
+	box-shadow: 0 4px 14px rgba(43, 36, 30, 0.07);
+	cursor: pointer;
+	transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.home-action svg {
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+}
+
+.home-action:hover {
+	background: #fff;
+	transform: translateY(-1px);
+}
+
+.home-action:active {
+	transform: translateY(1px);
+}
+
+.home-action:disabled {
+	cursor: default;
+	opacity: 0.7;
+	transform: none;
+}
+
+.home-action:focus-visible {
+	outline: 3px solid rgba(245, 168, 91, 0.45);
+	outline-offset: 2px;
+}
+
+#stats-card {
+	width: min(90vw, 440px);
+	max-height: min(86vh, 640px);
+	overflow-y: auto;
+}
+
+#stats-card h2 {
+	font-size: 1.65rem;
+	letter-spacing: 0;
+}
+
+#stats-card p {
+	margin: 0.9rem 0 1.1rem;
+	font-size: 0.95rem;
+}
+
+#stats-card h3 {
+	margin: 1.3rem 0 0.6rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: #5d5146;
+}
+
+#stats-retry {
+	margin-bottom: 0.75rem;
+}
+
+#stats-body[hidden],
+#stats-message[hidden],
+#stats-retry[hidden] {
+	display: none;
+}
+
+#stats-numbers {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.5rem;
+	margin: 1rem 0 0;
+}
+
+#stats-numbers div {
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+}
+
+#stats-numbers dt {
+	font-size: 0.8rem;
+	line-height: 1.3;
+	color: #5d5146;
+}
+
+#stats-numbers dd {
+	margin: 0;
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+#stats-card #stats-streak-note {
+	margin: 0.7rem 0 0;
+	font-size: 0.85rem;
+}
+
+#stats-chart {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#stats-chart li {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	height: 132px;
+	font-size: 0.8rem;
+	line-height: 1.5;
+	color: #5d5146;
+}
+
+.stats-bar {
+	min-height: 4px;
+	border-radius: 4px 4px 0 0;
+}
+
+.stats-bar.sage,
+#stats-legend .sage::before {
+	background: #4fa85c;
+}
+
+.stats-bar.initiate,
+#stats-legend .initiate::before {
+	background: #f6a85a;
+}
+
+.stats-bar.seeker,
+#stats-legend .seeker::before {
+	background: #b68dde;
+}
+
+#stats-legend {
+	display: flex;
+	justify-content: center;
+	gap: 1rem;
+	margin: 0.5rem 0 1.2rem;
+	font-size: 0.78rem;
+	color: #5d5146;
+}
+
+#stats-legend span::before {
+	content: "";
+	display: inline-block;
+	width: 0.6rem;
+	height: 0.6rem;
+	margin-right: 0.35rem;
+	border-radius: 2px;
 }
 
 #puzzle-info {
@@ -905,11 +1122,11 @@ body.is-launching-game #version-number {
 @media (min-width: 900px) {
 	#status {
 		--brand-gap: clamp(16px, 3.2vh, 36px);
-		--brand-offset-y: clamp(24px, 5vh, 64px);
+		--brand-offset-y: clamp(16px, 2.5vh, 32px);
 		--splash-width: min(64vw, 760px);
-		--splash-max-height: 32vh;
+		--splash-max-height: 30vh;
 		--runes-width: min(32vw, 320px);
-		--runes-max-height: 30vh;
+		--runes-max-height: 27vh;
 		--runes-nudge-y: -10px;
 		--status-controls-reserved: clamp(170px, 22vh, 230px);
 		--status-action-height: clamp(60px, 7vh, 72px);
@@ -996,6 +1213,16 @@ body.is-launching-game #version-number {
 	}
 }
 
+/* Short phones: the logo gives up height so it clears the Play button. */
+@media (orientation: portrait) and (max-height: 700px) {
+	#status {
+		--brand-gap: 6px;
+		--brand-offset-y: 6px;
+		--splash-max-height: 19vh;
+		--runes-max-height: 17vh;
+	}
+}
+
 /* Only show the warning if:
    1. The device is in landscape 
    2. AND the screen width is small (typical of a phone) */
@@ -1008,12 +1235,12 @@ body.is-launching-game #version-number {
 	}
 }
 		</style>
-		<link rel="preload" as="fetch" type="application/wasm" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-775015a.wasm">
-		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-775015a.pck">
-		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="index-1.4.0-775015a.puzzles.json">
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="index-1.4.0-775015a.icon.png" />
-<link rel="apple-touch-icon" href="index-1.4.0-775015a.apple-touch-icon.png"/>
-<link rel="manifest" href="index-1.4.0-775015a.manifest.json">
+		<link rel="preload" as="fetch" type="application/wasm" crossorigin="anonymous" fetchpriority="high" href="index-1.5.0-957d959.wasm">
+		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" href="index-1.5.0-957d959.pck">
+		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="index-1.5.0-957d959.puzzles.json">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index-1.5.0-957d959.icon.png" />
+<link rel="apple-touch-icon" href="index-1.5.0-957d959.apple-touch-icon.png"/>
+<link rel="manifest" href="index-1.5.0-957d959.manifest.json">
 	</head>
 	<body>
 		<div id="orientation-warning">
@@ -1021,7 +1248,7 @@ body.is-launching-game #version-number {
 			<p>Please rotate your device<br>to Portrait Mode</p>
 		</div>
 
-		<div id="version-number">v1.4.0</div>
+		<div id="version-number">v1.5.0</div>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -1063,6 +1290,7 @@ body.is-launching-game #version-number {
 						</g>
 					</g>
 				</svg>
+				<div id="status-rune">
 				<svg id="status-runes" width="200" height="200" viewBox="0 0 52.916667 52.916666" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runes logo">
 					<g transform="translate(1.3974471,-0.07329527)">
 						<path style="fill:#b78bde;fill-opacity:1;stroke:none;stroke-width:0" d="m 26.285495,48.987316 0.0746,-22.659889 -3.03795,1.101679 0.06409,19.034446 z"/>
@@ -1081,18 +1309,49 @@ body.is-launching-game #version-number {
 						</g>
 					</g>
 				</svg>
+				</div>
+				<script>
+// Split the rune into one layer per stroke before it is first painted.
+(function () {
+	var rune = document.getElementById('status-rune');
+	var svg = document.getElementById('status-runes');
+	var count = svg.querySelectorAll('path').length;
+	for (var i = 0; i < count; i++) {
+		var layer = svg.cloneNode(true);
+		layer.removeAttribute('id');
+		layer.removeAttribute('role');
+		layer.removeAttribute('aria-label');
+		layer.setAttribute('aria-hidden', 'true');
+		layer.setAttribute('class', i ? 'rune-stroke' : 'rune-stroke is-next');
+		layer.querySelectorAll('path').forEach(function (path, n) {
+			if (n !== i) path.remove();
+		});
+		rune.appendChild(layer);
+	}
+	rune.classList.add('is-loading');
+})();
+				</script>
 			</div>
 			<div id="status-controls">
 				<div id="status-action">
-					<div id="status-progress" class="indeterminate" role="progressbar" aria-label="Loading" aria-busy="true">
-						<svg class="status-progress-ring" viewBox="0 0 64 64" aria-hidden="true">
-							<circle class="status-progress-ring-track" cx="32" cy="32" r="28"/>
-							<circle class="status-progress-ring-fill" cx="32" cy="32" r="28" pathLength="100"/>
-						</svg>
+					<div id="status-progress" role="progressbar" aria-label="Loading"></div>
+					<div id="loading-tips" aria-hidden="true">
+						<p>Three hidden runes share a secret theme.</p>
+						<p>Runes start on the outer ring and work inward.</p>
+						<p>Fewer guesses earn a better rank.</p>
 					</div>
 					<button id="play-button">Play</button>
 				</div>
-				<div id="status-progress-text">Loading assets...</div>
+				<div id="home-actions">
+					<button id="stats-button" class="home-action" type="button" aria-haspopup="dialog" aria-controls="stats-modal">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>
+						<span>Stats</span>
+					</button>
+					<button id="archive-button" class="home-action" type="button">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+						<span id="archive-button-label">Archive</span>
+					</button>
+				</div>
 				<div id="status-notice"></div>
 				<div id="puzzle-info">
 					<div id="puzzle-info-number"></div>
@@ -1149,6 +1408,25 @@ body.is-launching-game #version-number {
 				</div>
 			</div>
 		</div>
+		<div id="stats-modal" hidden role="dialog" aria-modal="true" aria-labelledby="stats-title">
+			<div id="stats-card">
+				<h2 id="stats-title">Your stats</h2>
+				<p id="stats-message" role="status"></p>
+				<div id="stats-body" hidden>
+					<dl id="stats-numbers">
+						<div><dt>Completed</dt><dd id="stats-played"></dd></div>
+						<div><dt>Daily streak</dt><dd id="stats-streak"></dd></div>
+						<div><dt>Avg. guesses</dt><dd id="stats-average"></dd></div>
+					</dl>
+					<p id="stats-streak-note"></p>
+					<h3>Guesses per win</h3>
+					<ul id="stats-chart"></ul>
+					<div id="stats-legend"><span class="sage">Sage</span><span class="initiate">Initiate</span><span class="seeker">Seeker</span></div>
+				</div>
+				<button id="stats-retry" type="button" hidden>Try again</button>
+				<button id="stats-close" type="button">Close</button>
+			</div>
+		</div>
 		<div id="privacy-modal" hidden role="dialog" aria-modal="true" aria-labelledby="privacy-title" aria-describedby="privacy-copy">
 			<div id="privacy-card">
 				<h2 id="privacy-title">Privacy</h2>
@@ -1202,7 +1480,7 @@ body.is-launching-game #version-number {
 	}
 })();
 		</script>
-		<script src="index-1.4.0-775015a.js"></script>
+		<script src="index-1.5.0-957d959.js"></script>
 		<script>
 function todayIsoDate() {
 	const now = new Date();
@@ -1866,12 +2144,12 @@ function todayIsoDate() {
 })();
 		</script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index-1.4.0-775015a","experimentalVK":false,"fileSizes":{"index-1.4.0-775015a.pck":4521956,"index-1.4.0-775015a.wasm":24673935},"focusCanvas":true,"gdextensionLibs":[],"serviceWorker":"index-1.4.0-775015a.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index-1.5.0-957d959","experimentalVK":false,"fileSizes":{"index-1.5.0-957d959.pck":4317588,"index-1.5.0-957d959.wasm":24673935},"focusCanvas":true,"gdextensionLibs":[],"serviceWorker":"index-1.5.0-957d959.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 const WHATS_NEW_STORAGE_KEY = '3seals_last_seen_whats_new_version';
-const WHATS_NEW_URL = 'index-1.4.0-775015a.whats-new.json';
-const PUZZLES_MANIFEST_URL = 'index-1.4.0-775015a.puzzles.json';
+const WHATS_NEW_URL = 'index-1.5.0-957d959.whats-new.json';
+const PUZZLES_MANIFEST_URL = 'index-1.5.0-957d959.puzzles.json';
 const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	const FIRST_PLAY_MODAL_OPEN_DELAY_MS = 45;
 	const FIRST_PLAY_MODAL_CLOSE_MS = 220;
@@ -1881,8 +2159,8 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	window.recordLoadMilestone && window.recordLoadMilestone('splash_script_start');
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
-	const statusProgressRingFill = statusProgress ? statusProgress.querySelector('.status-progress-ring-fill') : null;
-	const statusProgressText = document.getElementById('status-progress-text');
+	const loadingTips = document.getElementById('loading-tips');
+	const runeStrokes = Array.from(document.querySelectorAll('.rune-stroke'));
 	const statusNotice = document.getElementById('status-notice');
 	const playButton = document.getElementById('play-button');
 	const canvas = document.getElementById('canvas');
@@ -1899,6 +2177,14 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	const firstPlayModal = document.getElementById('first-play-modal');
 	const firstPlayTutorial = document.getElementById('first-play-tutorial');
 	const firstPlayPuzzle = document.getElementById('first-play-puzzle');
+	const archiveButton = document.getElementById('archive-button');
+	const archiveButtonLabel = document.getElementById('archive-button-label');
+	const statsButton = document.getElementById('stats-button');
+	const statsModal = document.getElementById('stats-modal');
+	const statsMessage = document.getElementById('stats-message');
+	const statsBody = document.getElementById('stats-body');
+	const statsRetry = document.getElementById('stats-retry');
+	const statsClose = document.getElementById('stats-close');
 	const privacyLink = document.getElementById('privacy-link');
 	const privacyModal = document.getElementById('privacy-modal');
 	const privacyClose = document.getElementById('privacy-close');
@@ -1906,7 +2192,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	let initializing = true;
 	let statusMode = '';
 	let gameReady = false;
-	let currentVersion = '1.4.0';
+	let currentVersion = '1.5.0';
 	window._appVersion = currentVersion;
 	let whatsNewData = null;
 	let launchStarted = false;
@@ -1916,14 +2202,19 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	let whatsNewRendered = false;
 	let whatsNewRevealStarted = false;
 	let whatsNewRetired = false;
-	let spinnerShown = false;
 	let playButtonShown = false;
 	let firstPlayShowTimer = 0;
 	let firstPlayHideTimer = 0;
 	let privacyHideTimer = 0;
+	let statsHideTimer = 0;
+	let statsRequestId = 0;
+	let archiveRequested = false;
 	let whatsNewLoadStarted = false;
 	let guestSessionWarmupStarted = false;
 	let googleTagLoadStarted = false;
+
+	const RUNE_DOWNLOAD_STROKES = 6;
+	let runeStrokesLit = 0;
 
 	const LAUNCH_TRANSITION_MS = 250;
 	const WHATS_NEW_REVEAL_AT_MS = 1300;
@@ -2027,29 +2318,51 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		document.head.appendChild(script);
 	}
 
-	function setStatusProgressText(text) {
-		if (statusProgressText) {
-			statusProgressText.textContent = text;
+	// The download lights the first RUNE_DOWNLOAD_STROKES strokes and engine
+	// startup the rest. The last one waits for the game to be ready.
+	function runeStrokesForDownload(fraction) {
+		if (!(fraction > 0)) return 0;
+		return Math.min(RUNE_DOWNLOAD_STROKES, Math.floor(fraction * RUNE_DOWNLOAD_STROKES));
+	}
+
+	function lightRuneStrokes(count, spacingMs = 0) {
+		const first = runeStrokesLit;
+		for (; runeStrokesLit < Math.min(count, runeStrokes.length); runeStrokesLit += 1) {
+			const stroke = runeStrokes[runeStrokesLit];
+			stroke.style.setProperty('--lit-delay', `${(runeStrokesLit - first) * spacingMs}ms`);
+			stroke.classList.remove('is-next');
+			stroke.classList.add('is-lit');
+		}
+		if (runeStrokesLit < runeStrokes.length) {
+			runeStrokes[runeStrokesLit].classList.add('is-next');
 		}
 	}
 
+	function finishRune() {
+		lightRuneStrokes(runeStrokes.length);
+		runeStrokes.forEach((stroke) => stroke.style.setProperty('--lit-delay', '0ms'));
+	}
+
 	function setPreparingPhase() {
-		if (!statusProgress || preparePhaseStarted) return;
+		if (preparePhaseStarted) return;
 		preparePhaseStarted = true;
 		window.recordLoadMilestone && window.recordLoadMilestone('asset_fetches_done');
-		statusProgress.setAttribute('aria-label', 'Preparing game');
-		setStatusProgressText('Preparing game...');
+		if (statusProgress) statusProgress.setAttribute('aria-label', 'Preparing game');
+		// The engine is about to block this script until the game is up, so hand
+		// the remaining strokes to CSS now, spread over a typical startup.
+		lightRuneStrokes(RUNE_DOWNLOAD_STROKES);
+		lightRuneStrokes(runeStrokes.length - 1, leanMobileStartup ? 1200 : 350);
 	}
 
 	function updateTrackedDownloadProgress() {
-		if (!trackedAssets.length || !statusProgress) {
+		if (!trackedAssets.length) {
 			return;
 		}
 		const loadedBytes = trackedAssets.reduce((sum, asset) => {
 			return sum + Math.min(asset.loadedBytes, asset.expectedBytes);
 		}, 0);
 		if (totalTrackedDownloadBytes > 0) {
-			setStatusProgressText('Loading assets...');
+			lightRuneStrokes(runeStrokesForDownload(loadedBytes / totalTrackedDownloadBytes));
 		}
 		if (!trackedDownloadComplete && trackedAssets.every((asset) => asset.done)) {
 			trackedDownloadComplete = true;
@@ -2290,10 +2603,9 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		if (statusProgressText) {
-			statusProgressText.style.display = mode === 'progress' ? 'block' : 'none';
-		}
+		if (loadingTips) loadingTips.style.display = mode === 'progress' ? '' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		if (mode === 'notice') runeStrokes.forEach((stroke) => stroke.classList.remove('is-next'));
 		statusMode = mode;
 	}
 
@@ -2326,6 +2638,8 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		launchStarted = true;
 		window.recordLoadMilestone && window.recordLoadMilestone('play_clicked');
 		hideFirstPlayModal();
+		hideStatsModal();
+		hidePrivacyModal();
 		retireWhatsNew();
 		document.body.classList.add('is-launching-game');
 		statusOverlay.classList.add('is-launching');
@@ -2412,6 +2726,147 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		}, FIRST_PLAY_MODAL_CLOSE_MS);
 	}
 
+	// Turns a stats-me response into what the pop-up shows. Same rules as the win
+	// screen (game_manager.gd _on_user_stats_ready), with one difference: the win
+	// screen only ever counts a streak that includes today, which before Play would
+	// read 0 for everyone. Here a streak that runs through yesterday still counts,
+	// and `playToday` says that today's puzzle is what keeps it going.
+	function summarizeStats(data, today) {
+		const series = (data && Array.isArray(data.series) ? data.series : [])
+			.filter((row) => row && Number(row.games_completed) > 0);
+		const averages = series
+			.map((row) => parseFloat(row.avg_guesses_on_win))
+			.filter((value) => Number.isFinite(value));
+		const streakDates = new Set(series
+			.filter((row) => Number(row.streak_eligible_games_completed) > 0)
+			.map((row) => row.puzzle_date));
+		// Dates are stepped in UTC, so a daylight-saving change can't skip a day.
+		const cursor = new Date(today + 'T00:00:00Z');
+		const isoCursor = () => cursor.toISOString().slice(0, 10);
+		const doneToday = streakDates.has(today);
+		if (!doneToday) cursor.setUTCDate(cursor.getUTCDate() - 1);
+		let streak = 0;
+		while (streakDates.has(isoCursor())) {
+			streak += 1;
+			cursor.setUTCDate(cursor.getUTCDate() - 1);
+		}
+		const distribution = (data && data.guess_distribution) || {};
+		return {
+			played: new Set(series.map((row) => row.puzzle_date)).size,
+			streak: streak,
+			playToday: streak > 0 && !doneToday,
+			average: averages.length
+				? (averages.reduce((sum, value) => sum + value, 0) / averages.length).toFixed(1)
+				: '--',
+			buckets: ['3', '4', '5', '6', '7', '8', '9+'].map((label) => ({
+				label: label,
+				count: Number(distribution[label]) || 0,
+			})),
+		};
+	}
+
+	function showStatsMessage(text, canRetry) {
+		statsMessage.textContent = text;
+		statsMessage.hidden = false;
+		statsBody.hidden = true;
+		statsRetry.hidden = !canRetry;
+	}
+
+	function renderStats(stats) {
+		if (stats.played === 0) {
+			showStatsMessage('No finished puzzles yet. Find all three runes and your stats will show up here.', false);
+			return;
+		}
+		statsMessage.hidden = true;
+		statsRetry.hidden = true;
+		statsBody.hidden = false;
+		document.getElementById('stats-played').textContent = String(stats.played);
+		document.getElementById('stats-streak').textContent = String(stats.streak);
+		document.getElementById('stats-average').textContent = stats.average;
+		const note = document.getElementById('stats-streak-note');
+		note.textContent = stats.playToday ? "Finish today's puzzle to keep your streak going." : '';
+		note.hidden = !stats.playToday;
+
+		const peak = Math.max(1, ...stats.buckets.map((bucket) => bucket.count));
+		document.getElementById('stats-chart').replaceChildren(...stats.buckets.map((bucket) => {
+			const guesses = parseInt(bucket.label, 10);
+			const rank = guesses <= 5 ? 'sage' : guesses <= 8 ? 'initiate' : 'seeker';
+			const column = document.createElement('li');
+			const count = document.createElement('span');
+			const bar = document.createElement('span');
+			const label = document.createElement('span');
+			column.setAttribute('aria-label', `${bucket.label} guesses: ${bucket.count}`);
+			count.textContent = bucket.count ? String(bucket.count) : '';
+			bar.className = 'stats-bar ' + rank;
+			bar.style.height = `${Math.round((bucket.count / peak) * 88)}px`;
+			label.textContent = bucket.label;
+			column.append(count, bar, label);
+			return column;
+		}));
+	}
+
+	// Asked for only when the pop-up opens, so it never competes with the game
+	// download. No puzzle is open here, so progress_puzzle_id names none and the
+	// server leaves every saved board out of the response.
+	async function loadStats() {
+		const requestId = ++statsRequestId;
+		showStatsMessage('Loading your stats...', false);
+		try {
+			await window.ensureGuestSession();
+			const response = await fetch(
+				'/.netlify/functions/stats-me?window_days=3650&series_days=3650&progress_puzzle_id=none',
+				{ credentials: 'include', cache: 'no-store' },
+			);
+			if (!response.ok) throw new Error('stats-me failed: ' + response.status);
+			const data = await response.json();
+			if (requestId === statsRequestId) renderStats(summarizeStats(data, todayIsoDate()));
+		} catch (err) {
+			console.warn('stats load failed:', err);
+			if (requestId === statsRequestId) {
+				showStatsMessage("Your stats didn't load. Check your connection and try again.", true);
+			}
+		}
+	}
+
+	function showStatsModal() {
+		window.clearTimeout(statsHideTimer);
+		statsModal.classList.remove('is-open', 'is-closing');
+		statsModal.hidden = false;
+		window.setTimeout(() => {
+			if (!statsModal.hidden) statsModal.classList.add('is-open');
+		}, FIRST_PLAY_MODAL_OPEN_DELAY_MS);
+		statsClose.focus();
+		loadStats();
+	}
+
+	function hideStatsModal() {
+		if (statsModal.hidden) return;
+		statsRequestId += 1;
+		statsModal.classList.remove('is-open');
+		statsModal.classList.add('is-closing');
+		window.clearTimeout(statsHideTimer);
+		statsHideTimer = window.setTimeout(() => {
+			statsModal.hidden = true;
+			statsModal.classList.remove('is-closing');
+			if (!launchStarted) statsButton.focus();
+		}, FIRST_PLAY_MODAL_CLOSE_MS);
+	}
+
+	// The archive lives in the game, so a tap before the engine is up waits for it.
+	// first_play is not sent here: the game sends it if the archive closes onto
+	// today's puzzle.
+	function openArchive() {
+		if (launchStarted) return;
+		if (!gameReady) {
+			archiveRequested = true;
+			archiveButton.disabled = true;
+			archiveButtonLabel.textContent = 'Opening...';
+			return;
+		}
+		if (window.SealsOpenArchive) window.SealsOpenArchive();
+		startGame();
+	}
+
 	function launchDailyPuzzle() {
 		window.sendActivityEvent('first_play');
 		startGame();
@@ -2441,6 +2896,14 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		firstPlayPuzzle.addEventListener('click', launchDailyPuzzle);
 	}
 
+	archiveButton.addEventListener('click', openArchive);
+	statsButton.addEventListener('click', showStatsModal);
+	statsRetry.addEventListener('click', loadStats);
+	statsClose.addEventListener('click', hideStatsModal);
+	statsModal.addEventListener('click', function (event) {
+		if (event.target === statsModal) hideStatsModal();
+	});
+
 	if (privacyLink) {
 		privacyLink.addEventListener('click', showPrivacyModal);
 	}
@@ -2461,6 +2924,11 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		if (privacyModal && !privacyModal.hidden && event.key === 'Escape') {
 			event.preventDefault();
 			hidePrivacyModal();
+			return;
+		}
+		if (!statsModal.hidden && event.key === 'Escape') {
+			event.preventDefault();
+			hideStatsModal();
 			return;
 		}
 		if (!firstPlayModal || firstPlayModal.hidden) return;
@@ -2502,46 +2970,17 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		}
 	}
 
-	function showSpinner() {
-		if (spinnerShown || playButtonShown || !initializing) return;
-		spinnerShown = true;
+	function markSplashVisible() {
+		if (playButtonShown || !initializing) return;
 		window.recordLoadMilestone && window.recordLoadMilestone('splash_visible');
-		if (statusProgress) {
-			statusProgress.style.display = 'block';
-			statusProgress.style.opacity = '1';
-			statusProgress.style.pointerEvents = 'auto';
-		}
-		if (statusProgressText) {
-			statusProgressText.style.display = 'block';
-			statusProgressText.style.opacity = '1';
-		}
-		if (statusProgress) {
-			statusProgress.classList.add('indeterminate');
-		}
-	}
-
-	function hideSpinner() {
-		if (!spinnerShown) return;
-		spinnerShown = false;
-		if (statusProgress) {
-			statusProgress.classList.remove('indeterminate');
-			statusProgress.style.opacity = '0';
-			statusProgress.style.pointerEvents = 'none';
-		}
-		if (statusProgressText) {
-			statusProgressText.style.opacity = '0';
-		}
 	}
 
 	function showPlayButton() {
 		if (playButtonShown || !initializing) return;
 		playButtonShown = true;
 		window.recordLoadMilestone && window.recordLoadMilestone('play_visible');
-		hideSpinner();
-		if (statusProgress) {
-			statusProgress.classList.remove('indeterminate');
-			statusProgress.style.pointerEvents = 'none';
-		}
+		finishRune();
+		if (statusProgress) statusProgress.remove();
 		statusOverlay.classList.add('is-ready');
 		playButton.style.visibility = 'visible';
 		playButton.style.opacity = '1';
@@ -2578,7 +3017,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	}
 
 	loadTodaysPuzzleFromManifest();
-	showSpinner();
+	markSplashVisible();
 
 	window.updatePuzzleInfo = function (metadata) {
 		window.recordLoadMilestone && window.recordLoadMilestone('godot_puzzle_info_ready');
@@ -2586,6 +3025,12 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		if (metadata) {
 			window._puzzleMetadata = metadata;
 			window.sendActivityEvent('first_seen');
+			// Going from an archive puzzle back to today's reloads the scene, which
+			// lands here. If the visit began with the Archive button, Play was never
+			// pressed, so this is where today's puzzle counts as played.
+			if (launchStarted && !metadata.is_archive && metadata.show_date === todayIsoDate()) {
+				window.sendActivityEvent('first_play');
+			}
 			window.sendLoadPerformance && window.sendLoadPerformance('puzzle_info_ready');
 		}
 	};
@@ -2668,7 +3113,6 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
-		setStatusProgressText('Loading assets...');
 		installProgressHooks();
 		if (!leanMobileStartup) {
 			// Desktop can afford this parallel work; mobile keeps the engine
@@ -2678,7 +3122,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		window.recordLoadMilestone && window.recordLoadMilestone('engine_start_called');
 		const gameStarted = engine.startGame({
 			'onProgress': function (current, total) {
-				if (!statusProgress) return;
+				// Firefox only: elsewhere the wrapped fetches report progress.
 				if (trackedAssetRequestsStarted || preparePhaseStarted) {
 					return;
 				}
@@ -2686,7 +3130,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 					if (current >= total) {
 						setPreparingPhase();
 					} else {
-						setStatusProgressText('Loading assets...');
+						lightRuneStrokes(runeStrokesForDownload(current / total));
 					}
 				}
 			},
@@ -2699,6 +3143,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 			restoreProgressHooks();
 			gameReady = true;
 			showPlayButton();
+			if (archiveRequested) openArchive();
 			scheduleServiceWorkerUpdateCheck();
 			if (leanMobileStartup) {
 				scheduleNonCriticalStartup(() => {

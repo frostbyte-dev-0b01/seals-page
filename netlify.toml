@@ -8,8 +8,13 @@
   functions = "netlify/functions"
 
 [[edge_functions]]
-  function = "serve-pck"
+  function = "serve-precompressed"
   path = "/index-*.pck"
+  cache = "manual"
+
+[[edge_functions]]
+  function = "serve-precompressed"
+  path = "/index-*.wasm"
   cache = "manual"
 
 # Function sources and their generated data (netlify/functions/_data/puzzles.json
@@ -24,12 +29,12 @@
 # Redirect root to the current versioned HTML
 [[redirects]]
   from = "/"
-  to = "/index-1.4.0-775015a.html"
+  to = "/index-1.5.0-957d959.html"
   status = 200
 
 [[redirects]]
   from = "/index.html"
-  to = "/index-1.4.0-775015a.html"
+  to = "/index-1.5.0-957d959.html"
   status = 301
 
 # The privacy policy (game/Assets/privacy.html, copied by export_web.sh). Its
@@ -58,6 +63,11 @@
 [[headers]]
   # Versioned game assets are content-addressed by filename; cache aggressively.
   for = "/index-*.wasm"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/index-*.wasm.br"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
