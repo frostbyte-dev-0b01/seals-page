@@ -114,13 +114,54 @@ body {
 	display: none;
 }
 
+#status-rune {
+	position: relative;
+	display: flex;
+	margin-top: var(--runes-nudge-y);
+	opacity: 0;
+	animation: splash-cascade-fade-in 1.0s ease 0.05s forwards;
+}
+
 #status-runes {
 	width: var(--runes-width);
 	max-height: var(--runes-max-height);
 	height: auto;
-	margin-top: var(--runes-nudge-y);
+}
+
+/* The rune is the loading indicator: a pale copy underneath, and one layer per
+   stroke that turns up as loading advances (see the script beside the SVG).
+   Only opacity is animated, and each stroke is its own element, because the
+   engine blocks the page for seconds while it starts: opacity animations keep
+   running then, anything driven by script does not. */
+#status-rune.is-loading #status-runes path {
+	fill: #e9e5ec !important;
+}
+
+.rune-stroke {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
 	opacity: 0;
-	animation: splash-cascade-fade-in 1.0s ease 0.05s forwards;
+	will-change: opacity;
+}
+
+.rune-stroke.is-next {
+	animation: rune-stroke-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.rune-stroke.is-lit {
+	animation: rune-stroke-lit 0.6s ease var(--lit-delay, 0s) both;
+}
+
+@keyframes rune-stroke-pulse {
+	from { opacity: 0; }
+	to { opacity: 0.4; }
+}
+
+@keyframes rune-stroke-lit {
+	from { opacity: 0; }
+	to { opacity: 1; }
 }
 
 @keyframes splash-cascade-fade-in {
@@ -152,80 +193,63 @@ body {
 	place-items: center;
 	min-height: var(--status-action-height);
 	width: 100%;
+	margin-bottom: 0.4rem;
 }
 
 #status-action > * {
 	grid-area: 1 / 1;
 }
 
+/* Read out by screen readers only; the rune shows the same thing. */
 #status-progress {
-	position: relative;
-	width: 56px;
-	height: 56px;
-	z-index: 2;
-	transition: opacity 0.5s ease;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 
-#status-progress-text {
-	position: relative;
-	margin: 0 auto;
+/* Tips share the Play button's slot, so nothing moves when Play appears. */
+#loading-tips {
+	display: grid;
+	place-items: center;
 	color: #5b3943;
 	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	font-size: 0.75rem;
-	font-weight: 500;
-	letter-spacing: 0.01em;
+	font-size: 0.95rem;
+	line-height: 1.35;
 	text-align: center;
-	z-index: 2;
-	transition: opacity 0.5s ease;
+	transition: opacity 0.3s ease;
 }
 
-.status-progress-ring {
-	width: 100%;
-	height: 100%;
-	transform: rotate(-90deg);
-	transform-origin: 50% 50%;
-	will-change: transform;
-}
-
-.status-progress-ring-track {
-	fill: none;
-	stroke: rgba(183, 139, 222, 0.18);
-	stroke-width: 4;
-}
-
-.status-progress-ring-fill {
-	fill: none;
-	stroke: #f5a85b;
-	stroke-width: 4;
-	stroke-linecap: round;
-	stroke-dasharray: 100;
-	stroke-dashoffset: 100;
-	transition: stroke-dashoffset 0.2s linear;
-}
-
-#status-progress.indeterminate {
-	animation: ring-pulse 1.20s ease-in-out infinite;
+#loading-tips p {
+	grid-area: 1 / 1;
+	max-width: 17rem;
+	margin: 0;
+	text-wrap: balance;
+	opacity: 0;
+	animation: loading-tip 13.5s linear infinite;
 	will-change: opacity;
 }
 
-#status-progress.indeterminate .status-progress-ring {
-	animation: ring-rotate 0.95s linear infinite;
+#loading-tips p:nth-child(2) { animation-delay: 4.5s; }
+#loading-tips p:nth-child(3) { animation-delay: 9s; }
+
+#status.is-ready #loading-tips {
+	opacity: 0;
+	pointer-events: none;
 }
 
-#status-progress.indeterminate .status-progress-ring-fill {
-	stroke-dasharray: 28 72;
-	stroke-dashoffset: 0;
-	transition: none;
+@keyframes loading-tip {
+	0% { opacity: 0; }
+	3%, 30% { opacity: 1; }
+	33.3%, 100% { opacity: 0; }
 }
 
-@keyframes ring-pulse {
-	0%, 100% { opacity: 1; }
-	50% { opacity: 0.4; }
-}
-
-@keyframes ring-rotate {
-	from { transform: rotate(-90deg); }
-	to { transform: rotate(270deg); }
+@media (prefers-reduced-motion: reduce) {
+	.rune-stroke.is-next { animation: none; }
+	.rune-stroke.is-lit { animation-duration: 1ms; }
+	#loading-tips p { animation: none; }
+	#loading-tips p:first-child { opacity: 1; }
 }
 
 #status-notice {
@@ -1211,12 +1235,12 @@ body.is-launching-game #version-number {
 	}
 }
 		</style>
-		<link rel="preload" as="fetch" type="application/wasm" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-9b877f0.wasm">
-		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-9b877f0.pck">
-		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="index-1.4.0-9b877f0.puzzles.json">
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="index-1.4.0-9b877f0.icon.png" />
-<link rel="apple-touch-icon" href="index-1.4.0-9b877f0.apple-touch-icon.png"/>
-<link rel="manifest" href="index-1.4.0-9b877f0.manifest.json">
+		<link rel="preload" as="fetch" type="application/wasm" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-26ed4dc.wasm">
+		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" href="index-1.4.0-26ed4dc.pck">
+		<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="index-1.4.0-26ed4dc.puzzles.json">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index-1.4.0-26ed4dc.icon.png" />
+<link rel="apple-touch-icon" href="index-1.4.0-26ed4dc.apple-touch-icon.png"/>
+<link rel="manifest" href="index-1.4.0-26ed4dc.manifest.json">
 	</head>
 	<body>
 		<div id="orientation-warning">
@@ -1266,6 +1290,7 @@ body.is-launching-game #version-number {
 						</g>
 					</g>
 				</svg>
+				<div id="status-rune">
 				<svg id="status-runes" width="200" height="200" viewBox="0 0 52.916667 52.916666" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runes logo">
 					<g transform="translate(1.3974471,-0.07329527)">
 						<path style="fill:#b78bde;fill-opacity:1;stroke:none;stroke-width:0" d="m 26.285495,48.987316 0.0746,-22.659889 -3.03795,1.101679 0.06409,19.034446 z"/>
@@ -1284,18 +1309,39 @@ body.is-launching-game #version-number {
 						</g>
 					</g>
 				</svg>
+				</div>
+				<script>
+// Split the rune into one layer per stroke before it is first painted.
+(function () {
+	var rune = document.getElementById('status-rune');
+	var svg = document.getElementById('status-runes');
+	var count = svg.querySelectorAll('path').length;
+	for (var i = 0; i < count; i++) {
+		var layer = svg.cloneNode(true);
+		layer.removeAttribute('id');
+		layer.removeAttribute('role');
+		layer.removeAttribute('aria-label');
+		layer.setAttribute('aria-hidden', 'true');
+		layer.setAttribute('class', i ? 'rune-stroke' : 'rune-stroke is-next');
+		layer.querySelectorAll('path').forEach(function (path, n) {
+			if (n !== i) path.remove();
+		});
+		rune.appendChild(layer);
+	}
+	rune.classList.add('is-loading');
+})();
+				</script>
 			</div>
 			<div id="status-controls">
 				<div id="status-action">
-					<div id="status-progress" class="indeterminate" role="progressbar" aria-label="Loading" aria-busy="true">
-						<svg class="status-progress-ring" viewBox="0 0 64 64" aria-hidden="true">
-							<circle class="status-progress-ring-track" cx="32" cy="32" r="28"/>
-							<circle class="status-progress-ring-fill" cx="32" cy="32" r="28" pathLength="100"/>
-						</svg>
+					<div id="status-progress" role="progressbar" aria-label="Loading"></div>
+					<div id="loading-tips" aria-hidden="true">
+						<p>Three hidden runes share a secret theme.</p>
+						<p>Runes start on the outer ring and work inward.</p>
+						<p>Fewer guesses earn a better rank.</p>
 					</div>
 					<button id="play-button">Play</button>
 				</div>
-				<div id="status-progress-text">Loading assets...</div>
 				<div id="home-actions">
 					<button id="stats-button" class="home-action" type="button" aria-haspopup="dialog" aria-controls="stats-modal">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>
@@ -1434,7 +1480,7 @@ body.is-launching-game #version-number {
 	}
 })();
 		</script>
-		<script src="index-1.4.0-9b877f0.js"></script>
+		<script src="index-1.4.0-26ed4dc.js"></script>
 		<script>
 function todayIsoDate() {
 	const now = new Date();
@@ -2098,12 +2144,12 @@ function todayIsoDate() {
 })();
 		</script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index-1.4.0-9b877f0","experimentalVK":false,"fileSizes":{"index-1.4.0-9b877f0.pck":4587764,"index-1.4.0-9b877f0.wasm":24673935},"focusCanvas":true,"gdextensionLibs":[],"serviceWorker":"index-1.4.0-9b877f0.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index-1.4.0-26ed4dc","experimentalVK":false,"fileSizes":{"index-1.4.0-26ed4dc.pck":4225620,"index-1.4.0-26ed4dc.wasm":24673935},"focusCanvas":true,"gdextensionLibs":[],"serviceWorker":"index-1.4.0-26ed4dc.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 const WHATS_NEW_STORAGE_KEY = '3seals_last_seen_whats_new_version';
-const WHATS_NEW_URL = 'index-1.4.0-9b877f0.whats-new.json';
-const PUZZLES_MANIFEST_URL = 'index-1.4.0-9b877f0.puzzles.json';
+const WHATS_NEW_URL = 'index-1.4.0-26ed4dc.whats-new.json';
+const PUZZLES_MANIFEST_URL = 'index-1.4.0-26ed4dc.puzzles.json';
 const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	const FIRST_PLAY_MODAL_OPEN_DELAY_MS = 45;
 	const FIRST_PLAY_MODAL_CLOSE_MS = 220;
@@ -2113,8 +2159,8 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	window.recordLoadMilestone && window.recordLoadMilestone('splash_script_start');
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
-	const statusProgressRingFill = statusProgress ? statusProgress.querySelector('.status-progress-ring-fill') : null;
-	const statusProgressText = document.getElementById('status-progress-text');
+	const loadingTips = document.getElementById('loading-tips');
+	const runeStrokes = Array.from(document.querySelectorAll('.rune-stroke'));
 	const statusNotice = document.getElementById('status-notice');
 	const playButton = document.getElementById('play-button');
 	const canvas = document.getElementById('canvas');
@@ -2156,7 +2202,6 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	let whatsNewRendered = false;
 	let whatsNewRevealStarted = false;
 	let whatsNewRetired = false;
-	let spinnerShown = false;
 	let playButtonShown = false;
 	let firstPlayShowTimer = 0;
 	let firstPlayHideTimer = 0;
@@ -2167,6 +2212,9 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	let whatsNewLoadStarted = false;
 	let guestSessionWarmupStarted = false;
 	let googleTagLoadStarted = false;
+
+	const RUNE_DOWNLOAD_STROKES = 6;
+	let runeStrokesLit = 0;
 
 	const LAUNCH_TRANSITION_MS = 250;
 	const WHATS_NEW_REVEAL_AT_MS = 1300;
@@ -2270,29 +2318,51 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		document.head.appendChild(script);
 	}
 
-	function setStatusProgressText(text) {
-		if (statusProgressText) {
-			statusProgressText.textContent = text;
+	// The download lights the first RUNE_DOWNLOAD_STROKES strokes and engine
+	// startup the rest. The last one waits for the game to be ready.
+	function runeStrokesForDownload(fraction) {
+		if (!(fraction > 0)) return 0;
+		return Math.min(RUNE_DOWNLOAD_STROKES, Math.floor(fraction * RUNE_DOWNLOAD_STROKES));
+	}
+
+	function lightRuneStrokes(count, spacingMs = 0) {
+		const first = runeStrokesLit;
+		for (; runeStrokesLit < Math.min(count, runeStrokes.length); runeStrokesLit += 1) {
+			const stroke = runeStrokes[runeStrokesLit];
+			stroke.style.setProperty('--lit-delay', `${(runeStrokesLit - first) * spacingMs}ms`);
+			stroke.classList.remove('is-next');
+			stroke.classList.add('is-lit');
+		}
+		if (runeStrokesLit < runeStrokes.length) {
+			runeStrokes[runeStrokesLit].classList.add('is-next');
 		}
 	}
 
+	function finishRune() {
+		lightRuneStrokes(runeStrokes.length);
+		runeStrokes.forEach((stroke) => stroke.style.setProperty('--lit-delay', '0ms'));
+	}
+
 	function setPreparingPhase() {
-		if (!statusProgress || preparePhaseStarted) return;
+		if (preparePhaseStarted) return;
 		preparePhaseStarted = true;
 		window.recordLoadMilestone && window.recordLoadMilestone('asset_fetches_done');
-		statusProgress.setAttribute('aria-label', 'Preparing game');
-		setStatusProgressText('Preparing game...');
+		if (statusProgress) statusProgress.setAttribute('aria-label', 'Preparing game');
+		// The engine is about to block this script until the game is up, so hand
+		// the remaining strokes to CSS now, spread over a typical startup.
+		lightRuneStrokes(RUNE_DOWNLOAD_STROKES);
+		lightRuneStrokes(runeStrokes.length - 1, leanMobileStartup ? 1200 : 350);
 	}
 
 	function updateTrackedDownloadProgress() {
-		if (!trackedAssets.length || !statusProgress) {
+		if (!trackedAssets.length) {
 			return;
 		}
 		const loadedBytes = trackedAssets.reduce((sum, asset) => {
 			return sum + Math.min(asset.loadedBytes, asset.expectedBytes);
 		}, 0);
 		if (totalTrackedDownloadBytes > 0) {
-			setStatusProgressText('Loading assets...');
+			lightRuneStrokes(runeStrokesForDownload(loadedBytes / totalTrackedDownloadBytes));
 		}
 		if (!trackedDownloadComplete && trackedAssets.every((asset) => asset.done)) {
 			trackedDownloadComplete = true;
@@ -2533,10 +2603,9 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		if (statusProgressText) {
-			statusProgressText.style.display = mode === 'progress' ? 'block' : 'none';
-		}
+		if (loadingTips) loadingTips.style.display = mode === 'progress' ? '' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		if (mode === 'notice') runeStrokes.forEach((stroke) => stroke.classList.remove('is-next'));
 		statusMode = mode;
 	}
 
@@ -2901,46 +2970,17 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		}
 	}
 
-	function showSpinner() {
-		if (spinnerShown || playButtonShown || !initializing) return;
-		spinnerShown = true;
+	function markSplashVisible() {
+		if (playButtonShown || !initializing) return;
 		window.recordLoadMilestone && window.recordLoadMilestone('splash_visible');
-		if (statusProgress) {
-			statusProgress.style.display = 'block';
-			statusProgress.style.opacity = '1';
-			statusProgress.style.pointerEvents = 'auto';
-		}
-		if (statusProgressText) {
-			statusProgressText.style.display = 'block';
-			statusProgressText.style.opacity = '1';
-		}
-		if (statusProgress) {
-			statusProgress.classList.add('indeterminate');
-		}
-	}
-
-	function hideSpinner() {
-		if (!spinnerShown) return;
-		spinnerShown = false;
-		if (statusProgress) {
-			statusProgress.classList.remove('indeterminate');
-			statusProgress.style.opacity = '0';
-			statusProgress.style.pointerEvents = 'none';
-		}
-		if (statusProgressText) {
-			statusProgressText.style.opacity = '0';
-		}
 	}
 
 	function showPlayButton() {
 		if (playButtonShown || !initializing) return;
 		playButtonShown = true;
 		window.recordLoadMilestone && window.recordLoadMilestone('play_visible');
-		hideSpinner();
-		if (statusProgress) {
-			statusProgress.classList.remove('indeterminate');
-			statusProgress.style.pointerEvents = 'none';
-		}
+		finishRune();
+		if (statusProgress) statusProgress.remove();
 		statusOverlay.classList.add('is-ready');
 		playButton.style.visibility = 'visible';
 		playButton.style.opacity = '1';
@@ -2977,7 +3017,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 	}
 
 	loadTodaysPuzzleFromManifest();
-	showSpinner();
+	markSplashVisible();
 
 	window.updatePuzzleInfo = function (metadata) {
 		window.recordLoadMilestone && window.recordLoadMilestone('godot_puzzle_info_ready');
@@ -3073,7 +3113,6 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
-		setStatusProgressText('Loading assets...');
 		installProgressHooks();
 		if (!leanMobileStartup) {
 			// Desktop can afford this parallel work; mobile keeps the engine
@@ -3083,7 +3122,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 		window.recordLoadMilestone && window.recordLoadMilestone('engine_start_called');
 		const gameStarted = engine.startGame({
 			'onProgress': function (current, total) {
-				if (!statusProgress) return;
+				// Firefox only: elsewhere the wrapped fetches report progress.
 				if (trackedAssetRequestsStarted || preparePhaseStarted) {
 					return;
 				}
@@ -3091,7 +3130,7 @@ const GOOGLE_TAG_ID = 'G-XCPBX6R16Q';
 					if (current >= total) {
 						setPreparingPhase();
 					} else {
-						setStatusProgressText('Loading assets...');
+						lightRuneStrokes(runeStrokesForDownload(current / total));
 					}
 				}
 			},
